@@ -38,7 +38,7 @@ Available tags:
 
 ### FTP Deploy
 
-`ftp-deploy` is a Docker-based FTP/FTPS deployment action with TLS support, dry-run mode, retries, parallel transfers, exclusions, timeouts, and upload statistics.
+`ftp-deploy` is a Docker-based FTP/FTPS/SFTP deployment action with TLS support, dry-run mode, retries, parallel transfers, exclusions, timeouts, and upload statistics. The `protocol` input selects the transport: `ftp` (default, FTP/FTPS via `ssl_enabled`) or `sftp` (lftp's native SFTP — use it when the host blocks FTP data ports, e.g. Milesweb refusing PASV connections from datacenter IPs). For SFTP pass the SSH/SFTP port (typically `22` or the host's assigned port) as `ftp_port`; `ssl_enabled` is ignored.
 
 ```yaml
 - name: Deploy over FTPS
@@ -54,7 +54,7 @@ Available tags:
     dry_run: 'false'
 ```
 
-Required FTP inputs are `ftp_server`, `ftp_username`, `ftp_password`, and `ftp_port`. Optional inputs include `local_dir`, `remote_dir`, `ssl_enabled`, `exclude`, `dry_run`, `parallel`, `timeout`, `max_retries`, and `idle_timeout`. The action exposes `files_uploaded` and `transfer_time` outputs.
+Required inputs are `ftp_server`, `ftp_username`, `ftp_password`, and `ftp_port` (the server port for the chosen `protocol`). Optional inputs include `local_dir`, `remote_dir`, `ssl_enabled`, `protocol`, `exclude`, `dry_run`, `parallel`, `timeout`, `max_retries`, and `idle_timeout`. The action exposes `files_uploaded` and `transfer_time` outputs.
 
 ## Recommended workflow practices
 
