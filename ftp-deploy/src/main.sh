@@ -9,6 +9,7 @@ ftp_port="${INPUT_FTP_PORT:-}"
 local_dir="${INPUT_LOCAL_DIR:-.}"
 remote_dir="${INPUT_REMOTE_DIR:-/}"
 ssl_enabled="${INPUT_SSL_ENABLED:-true}"
+protocol="${INPUT_PROTOCOL:-ftp}"
 exclude="${INPUT_EXCLUDE:-}"
 dry_run="${INPUT_DRY_RUN:-false}"
 parallel="${INPUT_PARALLEL:-4}"
@@ -32,20 +33,37 @@ case "$ftp_port" in
   ''|*[!0-9]*) echo "ftp-deploy: ftp_port must be a number, got '$ftp_port'" >&2; exit 1 ;;
 esac
 
+case "$protocol" in
+  ftp|sftp) ;;
+  *) echo "ftp-deploy: protocol must be 'ftp' or 'sftp', got '$protocol'" >&2; exit 1 ;;
+esac
+
 if [ ! -d "$local_dir" ]; then
   echo "ftp-deploy: local_dir '$local_dir' does not exist" >&2
   exit 1
 fi
 
-if [ "$ssl_enabled" = "true" ]; then
-  ssl_allow="set ftp:ssl-allow true"
+if [ "$protocol" = "sftp" ]; then
+  # SFTP has no FTP SSL knobs; lftp's native sftp still honours net:*,
+  # xfer:* and cmd:* settings. auto-confirm accepts the host key on first
+  # connect — CI runners have no known_hosts to consult.
+  conn_url="sftp://$ftp_server"
+  proto_settings="set sftp:auto-confirm yes"
 else
-  ssl_allow="set ftp:ssl-allow false"
-fi
-if [ "$ftp_port" = "990" ]; then
-  ssl_force="set ftp:ssl-force true"
-else
-  ssl_force="set ftp:ssl-force false"
+  conn_url="$ftp_server"
+  if [ "$ssl_enabled" = "true" ]; then
+    ssl_allow="set ftp:ssl-allow true"
+  else
+    ssl_allow="set ftp:ssl-allow false"
+  fi
+  if [ "$ftp_port" = "990" ]; then
+    ssl_force="set ftp:ssl-force true"
+  else
+    ssl_force="set ftp:ssl-force false"
+  fi
+  proto_settings="$ssl_allow
+$ssl_force
+set ssl:verify-certificate false"
 fi
 
 mirror_opts="-R --verbose --parallel=$parallel"
@@ -67,14 +85,12 @@ fi
 
 start="$(date +%s)"
 export LFTP_PASSWORD="$ftp_password"
-lftp -u "$ftp_username" --env-password -p "$ftp_port" "$ftp_server" <<EOF
+lftp -u "$ftp_username" --env-password -p "$ftp_port" "$conn_url" <<EOF
 set cmd:fail-exit true
 set net:max-retries $max_retries
 set net:timeout $timeout
 set net:reconnect-interval-base 5
-$ssl_allow
-$ssl_force
-set ssl:verify-certificate false
+$proto_settings
 set xfer:clobber true
 mirror $mirror_opts "$local_dir" "$remote_dir"
 quit

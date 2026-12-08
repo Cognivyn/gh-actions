@@ -24,8 +24,11 @@ inputs:
     description: "Remote directory on FTP server"
     default: "/"
   ssl_enabled:
-    description: "Enable SSL/TLS connection"
+    description: "Enable SSL/TLS connection (FTP/FTPS only; ignored for sftp)"
     default: "true"
+  protocol:
+    description: "Connection protocol: ftp (default, FTP/FTPS via ftp:ssl-allow) or sftp (native lftp SFTP, for hosts that block FTP data ports)"
+    default: "ftp"
   exclude:
     description: "Files to exclude (glob pattern)"
     default: ".git*,.DS_Store"

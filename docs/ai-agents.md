@@ -7,7 +7,7 @@ This guide gives AI coding agents a safe, repeatable way to use and modify `Cogn
 This repository contains reusable GitHub Actions shared across Cognivyn projects:
 
 - `setup-php/` installs supported PHP 8.2 or PHP 8.3 runtimes, requested extensions, and optionally Composer on Linux runners.
-- `ftp-deploy/` deploys a local directory to an FTP or FTPS server with retries, exclusions, parallel transfers, timeouts, dry-run support, and deployment statistics.
+- `ftp-deploy/` deploys a local directory to an FTP, FTPS, or SFTP server (`protocol` input) with retries, exclusions, parallel transfers, timeouts, dry-run support, and deployment statistics.
 
 The validation workflow is `.github/workflows/test-setup-php.yml`.
 
@@ -44,6 +44,7 @@ Run these checks after documentation or code changes:
 ```bash
 git diff --check
 bash -n setup-php/install-php.sh
+bash -n ftp-deploy/src/main.sh
 ```
 
 For installer changes on a Linux runner, exercise the same matrix expectations as the workflow:
